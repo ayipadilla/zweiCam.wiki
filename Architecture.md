@@ -1,5 +1,3 @@
-## Architecture
-
 The project aims for a clear separation of responsibilities while keeping the architecture lightweight and appropriate for the scope of the application.
 
 The codebase is organized primarily around the two main application flows:
