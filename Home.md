@@ -112,3 +112,43 @@ Camera access and multi-camera hardware support are checked before starting the 
 Camera session configuration, capture, and media persistence use throwing APIs and are handled at the ViewModel boundary. Configuration failures are logged and the application avoids continuing with an invalid setup.
 
 The goal is to leave the application in a recoverable state when capture or session operations fail.
+
+## Testing Strategy
+
+The project includes focused unit tests for logic that can be validated independently of the camera hardware and UI.
+
+The tests currently focus on core model and feed-related behavior, where deterministic testing provides the most value without requiring a physical device.
+
+Camera capture and AVFoundation integration are primarily validated through real-device testing, as multi-camera capture is not available in the simulator.
+
+Additional test coverage is identified as a future improvement in the project backlog.
+
+## Known Trade-offs
+
+The implementation prioritizes a clear, maintainable capture pipeline and the hard requirements of the assignment over adding complexity that is not currently necessary.
+
+- **Local JSON metadata** — post metadata is stored in `posts.json`. This keeps persistence simple and transparent for a local-only application, but a database would be more appropriate as the amount of stored data grows.
+
+- **Application Support storage** — media is owned and managed by the application rather than being added to the user's Photos Library. This provides predictable access to the assets within the app, at the cost of not integrating with the system Photos experience.
+
+- **Separate media assets** — each capture keeps its back and front media as independent files. This adds some storage and lifecycle complexity, but preserves the individual assets and matches the requirements of the capture pipeline.
+
+- **Custom video writing** — video and audio are written from sample buffers using `AVAssetWriter`. This provides control over the media pipeline and timestamps, but introduces additional writer lifecycle and synchronization considerations.
+
+- **Still-image quality** — the photo pipeline uses `AVCapturePhotoOutput` to capture still images rather than relying on preview frames. However, the assignment places a strong emphasis on delivering consistently sharp photos, including in challenging conditions. A more extensive quality strategy — such as monitoring capture conditions and handling low-light or motion-related quality issues — was not implemented within the timebox.
+
+- **Limited resource-pressure handling** — thermal and resource-pressure recovery is not currently implemented beyond the existing session lifecycle and error handling. This would be an area to address for a production-ready camera application.
+
+- **Real-device validation** — camera behavior is primarily validated on physical devices because multi-camera capture is not available in the simulator.
+
+## Near Future Improvements
+
+A few things I would take further after the initial developer-test-ready release:
+
+- **Video recording experience** — the current implementation does not enforce the intended 30-second recording limit, so a user can currently keep recording indefinitely. This is a straightforward product constraint that should be addressed soon.
+
+- **Cosmetics and capture feedback** — I would spend some time refining the camera experience, including deciding whether the camera screen should close after a successful capture. If it stays open, a small toast or other visual signal could make it clearer that the post was successfully captured.
+
+- **More focused unit testing** — I would add substantially more tests around the parts of the application with the most interesting logic, particularly `RecordingManager` and `CameraSessionManager`. The goal would not be coverage for its own sake, but testing the behavior that is most important to get right.
+
+- **Developer tools** — I would introduce a small hidden developer menu, enabled only in development and beta environments. This could include utilities such as generating 20 posts at once from a saved/template post, making it much easier to test feed behavior and other scenarios without manually creating content.
