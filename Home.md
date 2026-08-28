@@ -100,3 +100,15 @@ Media processing and persistence are also asynchronous. JPEG encoding is perform
 The feed uses pre-generated thumbnails rather than loading the full-resolution media for each grid item, reducing the amount of work required when rendering and scrolling through the feed.
 
 The goal is to keep capture responsive and avoid making UI responsiveness dependent on image encoding or file I/O.
+
+## Error Handling
+
+The camera and media pipeline is treated as a failure-prone system, with errors handled at the relevant layer rather than allowing failures to propagate to the UI or crash the application.
+
+Camera access and multi-camera hardware support are checked before starting the capture session. Camera and microphone permission states, including denied and restricted states, are handled explicitly.
+
+`CameraSessionManager` observes camera-session interruptions and their recovery. If an interruption occurs while recording, the recording is stopped. When the interruption ends, the session is restarted when necessary.
+
+Camera session configuration, capture, and media persistence use throwing APIs and are handled at the ViewModel boundary. Configuration failures are logged and the application avoids continuing with an invalid setup.
+
+The goal is to leave the application in a recoverable state when capture or session operations fail.
