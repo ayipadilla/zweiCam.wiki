@@ -88,3 +88,15 @@ zweiCam stores all captured media locally in the app's **Application Support** d
 - Video captures store separate back- and front-camera videos, with audio stored separately when available.
 
 `MediaManager` also generates a thumbnail for each post. The thumbnail is a lightweight representation of the capture used by the feed, avoiding the need to load the full-resolution media while rendering the feed.
+
+## Performance & Concurrency
+
+The implementation is designed to keep camera capture and media processing off the main UI path where possible.
+
+`CameraViewModel` is isolated to `@MainActor` for UI-facing state, while camera sample buffers are delivered through dedicated serial queues for the back camera, front camera, and audio streams.
+
+Media processing and persistence are also asynchronous. JPEG encoding is performed in a detached utility-priority task, while media files are written through the asynchronous `MediaManager` interface.
+
+The feed uses pre-generated thumbnails rather than loading the full-resolution media for each grid item, reducing the amount of work required when rendering and scrolling through the feed.
+
+The goal is to keep capture responsive and avoid making UI responsiveness dependent on image encoding or file I/O.
