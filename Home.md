@@ -75,3 +75,16 @@ The recording produces up to three separate files:
 The first video frame from each camera is also converted to a `UIImage` and used to generate the feed thumbnail.
 
 UIKit is used where appropriate for image processing and thumbnail composition, while AVFoundation handles camera capture, sample buffers, and media writing.
+
+## Storage
+
+zweiCam stores all captured media locally in the app's **Application Support** directory.
+
+`MediaManager` is responsible for local persistence:
+
+- `posts.json` stores the metadata for all captures.
+- Each post has its own directory containing its media assets.
+- Photo captures store separate back- and front-camera images.
+- Video captures store separate back- and front-camera videos, with audio stored separately when available.
+
+`MediaManager` also generates a thumbnail for each post. The thumbnail is a lightweight representation of the capture used by the feed, avoiding the need to load the full-resolution media while rendering the feed.
