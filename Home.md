@@ -37,3 +37,41 @@ This keeps storage and media handling independent from the UI flows and allows t
 A post contains the information needed to describe and retrieve a capture, including its identifier, creation date, media type, paths to the back and front media assets, optional audio, and thumbnail.
 
 Both the Camera and Feed flows work with this shared representation rather than needing to know how the underlying media is stored.
+
+## Capture Pipeline
+
+zweiCam supports two capture modes: **Photo** and **Video**. Both modes use the same `AVCaptureMultiCamSession`, allowing the front and back cameras to be active within a single camera session.
+
+### Photo
+
+A photo capture consists of two separate still images: one from the back camera and one from the front camera.
+
+`CameraSessionManager` owns the capture process and uses a dedicated `AVCapturePhotoOutput` for each camera. When the user triggers the shutter:
+
+1. The back-camera photo is captured immediately.
+2. The pipeline waits 1.5 seconds.
+3. The front-camera photo is captured.
+
+`PhotoCaptureDelegate` bridges the AVFoundation photo-capture callbacks into Swift Concurrency, allowing `capturePhoto()` to expose an async interface without blocking the UI.
+
+The two captured images are then used to create a single `Post`.
+
+A composite thumbnail is also generated from the two images. The back-camera image forms the main thumbnail, while the front-camera image is rendered as a smaller picture-in-picture overlay. This keeps feed rendering lightweight while preserving the dual-camera presentation.
+
+### Video
+
+Video capture records the back and front cameras simultaneously as separate assets.
+
+`CameraSessionManager` configures an `AVCaptureVideoDataOutput` for each camera. During recording, their sample buffers are forwarded to `RecordingManager`, which manages the writing of the media.
+
+The recording produces up to three separate files:
+
+- `back.mov` — back-camera video
+- `front.mov` — front-camera video
+- `audio.m4a` — microphone audio, when available
+
+`RecordingManager` uses `AVAssetWriter` to write each stream independently. A shared recording start timestamp is used when starting the writers so that the video streams share a common timeline and can subsequently be played back together.
+
+The first video frame from each camera is also converted to a `UIImage` and used to generate the feed thumbnail.
+
+UIKit is used where appropriate for image processing and thumbnail composition, while AVFoundation handles camera capture, sample buffers, and media writing.
